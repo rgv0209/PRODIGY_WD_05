@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weather App</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial,sans-serif;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    background:linear-gradient(135deg,#0f172a,#1e3a8a,#3b82f6);
+    color:white;
+}
+
+.app-wrapper{
+    width:400px;
+    padding:25px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.1);
+    backdrop-filter:blur(10px);
+    text-align:center;
+}
+
+.input-row{
+    display:flex;
+    gap:10px;
+}
+
+input{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+}
+
+button{
+    padding:12px 15px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:#60a5fa;
+}
+
+.geo-btn{
+    margin-top:10px;
+}
+
+#weather-view{
+    display:none;
+    margin-top:20px;
+}
+
+#view-icon{
+    width:80px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-top:15px;
+}
+
+.card{
+    background:rgba(255,255,255,0.1);
+    padding:10px;
+    border-radius:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="app-wrapper">
+
+    <div class="input-row">
+        <input type="text" id="city" placeholder="Enter city">
+        <button id="searchBtn">Search</button>
+    </div>
+
+    <button class="geo-btn" id="locationBtn">Use My Location</button>
+
+    <p id="status">Ready. Enter a city name.</p>
+
+    <div id="weather-view">
+        <h2 id="cityName"></h2>
+        <p id="description"></p>
+        <img id="view-icon" src="" alt="">
+        <h1 id="temperature"></h1>
+
+        <div class="grid">
+            <div class="card">
+                <strong>Feels Like</strong>
+                <p id="feelsLike"></p>
+            </div>
+
+            <div class="card">
+                <strong>Humidity</strong>
+                <p id="humidity"></p>
+            </div>
+
+            <div class="card">
+                <strong>Wind</strong>
+                <p id="wind"></p>
+            </div>
+
+            <div class="card">
+                <strong>Pressure</strong>
+                <p id="pressure"></p>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+
+const API_KEY = "b26bc3ac042aa80e227730888ccbb5ea";
+const API_URL = "https://api.openweathermap.org/data/2.5/weather";
+
+const cityInput = document.getElementById("city");
+const searchBtn = document.getElementById("searchBtn");
+const locationBtn = document.getElementById("locationBtn");
+const statusText = document.getElementById("status");
+const weatherView = document.getElementById("weather-view");
+
+searchBtn.addEventListener("click", () => {
+    const city = cityInput.value.trim();
+
+    if(!city){
+        statusText.textContent = "Please enter a city.";
+        return;
+    }
+
+    getWeather(`${API_URL}?q=${city}&units=metric&appid=${API_KEY}`);
+});
+
+cityInput.addEventListener("keypress", (e) => {
+    if(e.key === "Enter"){
+        searchBtn.click();
+    }
+});
+
+locationBtn.addEventListener("click", () => {
+
+    if(!navigator.geolocation){
+        statusText.textContent = "Geolocation not supported.";
+        return;
+    }
+
+    navigator.geolocation.getCurrentPosition((position) => {
+
+        const lat = position.coords.latitude;
+        const lon = position.coords.longitude;
+
+        getWeather(
+            `${API_URL}?lat=${lat}&lon=${lon}&units=metric&appid=${API_KEY}`
+        );
+
+    }, () => {
+        statusText.textContent = "Unable to get location.";
+    });
+
+});
+
+async function getWeather(url){
+
+    try{
+
+        statusText.textContent = "Loading weather data...";
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if(!response.ok){
+            throw new Error(data.message);
+        }
+
+        weatherView.style.display = "block";
+        statusText.style.display = "none";
+
+        document.getElementById("cityName").textContent =
+            `${data.name}, ${data.sys.country}`;
+
+        document.getElementById("description").textContent =
+            data.weather[0].description;
+
+        document.getElementById("temperature").textContent =
+            `${Math.round(data.main.temp)}°C`;
+
+        document.getElementById("view-icon").src =
+            `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+        document.getElementById("feelsLike").textContent =
+            `${Math.round(data.main.feels_like)}°C`;
+
+        document.getElementById("humidity").textContent =
+            `${data.main.humidity}%`;
+
+        document.getElementById("wind").textContent =
+            `${data.wind.speed} m/s`;
+
+        document.getElementById("pressure").textContent =
+            `${data.main.pressure} hPa`;
+
+    }
+    catch(error){
+        weatherView.style.display = "none";
+        statusText.style.display = "block";
+        statusText.textContent = "Error: " + error.message;
+    }
+}
+
+</script>
+
+</body>
+</html>
